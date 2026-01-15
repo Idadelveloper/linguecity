@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "27908340460",
+    "firebase_url": "https://my-apps-652fc-default-rtdb.firebaseio.com",
+    "project_id": "my-apps-652fc",
+    "storage_bucket": "my-apps-652fc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:27908340460:android:f105bb605bcabbcb3d43c9",
+        "android_client_info": {
+          "package_name": "com.example.linguecity"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDyamWSanQCUpK2OsP1HwuNBskMCJS6j1A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -20,27 +20,33 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.linguecity.R
+import com.example.linguecity.ui.AuthViewModel
 import com.example.linguecity.ui.theme.AppTheme
 
 @Composable
 fun AuthScreen(
     modifier: Modifier = Modifier,
-    isNewUser: Boolean
+    authViewModel: AuthViewModel = viewModel(),
+    isNewUser: Boolean = true
 ) {
-    var isNewRecruit by remember { mutableStateOf(isNewUser) }
+    var isNewUserTab by remember { mutableStateOf(isNewUser) }
+    val uiState by authViewModel.uiState.collectAsState()
 
     Column(
         modifier = modifier
@@ -49,11 +55,16 @@ fun AuthScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        if (uiState.error != null) {
+            Text(text = uiState.error!!, color = MaterialTheme.colorScheme.error)
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
         AuthHeader()
         Spacer(modifier = Modifier.height(32.dp))
-        AuthTabs(isNewRecruit = isNewRecruit, onTabSelected = { isNewRecruit = it })
+        AuthTabs(isNewUser = isNewUserTab, onTabSelected = { isNewUserTab = it })
         Spacer(modifier = Modifier.height(32.dp))
-        AuthForm(isNewRecruit = isNewRecruit)
+        AuthForm(isNewUser = isNewUserTab, authViewModel = authViewModel)
         Spacer(modifier = Modifier.height(32.dp))
         SocialLogins()
         Spacer(modifier = Modifier.height(16.dp))
@@ -64,13 +75,13 @@ fun AuthScreen(
 @Composable
 fun AuthHeader() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = "L!ngueCity", style = MaterialTheme.typography.displayMedium)
-        Text(text = "LANGUAGE IS POWER", style = MaterialTheme.typography.bodySmall)
+        Text(text = "L!ngueCity", style = MaterialTheme.typography.headlineLarge)
+        Text(text = "LANGUAGE IS POWER", style = MaterialTheme.typography.titleMedium)
     }
 }
 
 @Composable
-fun AuthTabs(isNewRecruit: Boolean, onTabSelected: (Boolean) -> Unit) {
+fun AuthTabs(isNewUser: Boolean, onTabSelected: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center
@@ -78,8 +89,7 @@ fun AuthTabs(isNewRecruit: Boolean, onTabSelected: (Boolean) -> Unit) {
         Button(
             onClick = { onTabSelected(true) },
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isNewRecruit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (isNewRecruit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                containerColor = if (isNewUser) MaterialTheme.colorScheme.primary else Color.DarkGray
             ),
             shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
         ) {
@@ -88,8 +98,7 @@ fun AuthTabs(isNewRecruit: Boolean, onTabSelected: (Boolean) -> Unit) {
         Button(
             onClick = { onTabSelected(false) },
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (!isNewRecruit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (!isNewRecruit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                containerColor = if (!isNewUser) MaterialTheme.colorScheme.primary else Color.DarkGray
             ),
             shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
         ) {
@@ -99,71 +108,59 @@ fun AuthTabs(isNewRecruit: Boolean, onTabSelected: (Boolean) -> Unit) {
 }
 
 @Composable
-fun AuthForm(isNewRecruit: Boolean) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
+fun AuthForm(isNewUser: Boolean, authViewModel: AuthViewModel) {
+    val uiState by authViewModel.uiState.collectAsState()
     var passwordVisible by remember { mutableStateOf(false) }
-    var confirmPasswordVisible by remember { mutableStateOf(false) }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (isNewUser) {
+            OutlinedTextField(
+                value = uiState.name,
+                onValueChange = { authViewModel.onNameChange(it) },
+                label = { Text("NAME") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
         OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
+            value = uiState.email,
+            onValueChange = { authViewModel.onEmailChange(it) },
             label = { Text("EMAIL") },
-            leadingIcon = { Icon(painterResource(id = R.drawable.ic_person), contentDescription = null) },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("PASSCODE") },
-            leadingIcon = { Icon(painterResource(id = R.drawable.ic_lock), contentDescription = null) },
+            value = uiState.password,
+            onValueChange = { authViewModel.onPasswordChange(it) },
+            label = { Text("PASSWORD") },
             trailingIcon = {
                 val image = if (passwordVisible)
                     R.drawable.ic_visibility_off
                 else R.drawable.ic_visibility
-                val description = if (passwordVisible) "Hide password" else "Show password"
 
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Icon(painter = painterResource(id = image), contentDescription = description)
+                    Icon(painterResource(id = image), contentDescription = null)
                 }
             },
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
-        if (isNewRecruit) {
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
-                value = confirmPassword,
-                onValueChange = { confirmPassword = it },
-                label = { Text("CONFIRM PASSCODE") },
-                leadingIcon = { Icon(painterResource(id = R.drawable.ic_lock), contentDescription = null) },
-                trailingIcon = {
-                    val image = if (confirmPasswordVisible)
-                        R.drawable.ic_visibility_off
-                    else R.drawable.ic_visibility
-                    val description = if (confirmPasswordVisible) "Hide password" else "Show password"
-
-                    IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                        Icon(painter = painterResource(id = image), contentDescription = description)
-                    }
-                },
-                visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
         TextButton(onClick = { /* TODO */ }) {
             Text(text = "Lost your credentials?", textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
         }
         Spacer(modifier = Modifier.height(16.dp))
         Button(
-            onClick = { /* TODO */ },
+            onClick = {
+                if (isNewUser) {
+                    authViewModel.signUp()
+                } else {
+                    authViewModel.signIn()
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
         ) {
-            Text(text = if (isNewRecruit) "REGISTER" else "LOG IN")
+            Text(text = if (isNewUser) "SIGN UP" else "LOGIN")
         }
     }
 }
@@ -178,17 +175,14 @@ fun SocialLogins() {
         Spacer(modifier = Modifier.height(16.dp))
         Button(
             onClick = { /* TODO */ },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            ),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
             modifier = Modifier.fillMaxWidth(0.8f),
             shape = RoundedCornerShape(8.dp)
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.x_icon),
                 contentDescription = "X Logo",
-                modifier = Modifier.size(ButtonDefaults.IconSize)
+                modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = "Sign in with X")
@@ -217,6 +211,6 @@ fun AuthScreenDarkPreview() {
 @Composable
 fun AuthScreenLightPreview() {
     AppTheme {
-        AuthScreen(isNewUser = true)
+        AuthScreen(isNewUser = false)
     }
 }
