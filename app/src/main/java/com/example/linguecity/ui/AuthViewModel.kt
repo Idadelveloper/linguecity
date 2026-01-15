@@ -26,6 +26,10 @@ class AuthViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(password = password)
     }
 
+    fun clearError() {
+        _uiState.value = _uiState.value.copy(error = null)
+    }
+
     fun signUp() {
         if (_uiState.value.name.isBlank() || _uiState.value.email.isBlank() || _uiState.value.password.isBlank()) {
             _uiState.value = _uiState.value.copy(error = "All fields are required.")

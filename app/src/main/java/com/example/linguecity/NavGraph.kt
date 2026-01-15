@@ -12,8 +12,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.linguecity.ui.AuthViewModel
 import com.example.linguecity.ui.screens.AuthScreen
+import com.example.linguecity.ui.screens.ConfirmLanguageScreen
+import com.example.linguecity.ui.screens.DestinationSelectScreen
 import com.example.linguecity.ui.screens.HomeScreen
-import com.example.linguecity.ui.screens.WelcomeScreen
 
 @Composable
 fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
@@ -22,7 +23,7 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
 
     LaunchedEffect(uiState.isAuthenticated) {
         if (uiState.isAuthenticated) {
-            navController.navigate("welcome/${uiState.name}") {
+            navController.navigate("destination_select") {
                 popUpTo("home") { inclusive = true }
             }
         }
@@ -42,9 +43,23 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
             val isNewUser = backStackEntry.arguments?.getBoolean("isNewUser") ?: true
             AuthScreen(authViewModel = authViewModel, isNewUser = isNewUser)
         }
-        composable("welcome/{name}") { backStackEntry ->
-            val name = backStackEntry.arguments?.getString("name") ?: ""
-            WelcomeScreen(name = name)
+        composable("destination_select") {
+            DestinationSelectScreen(
+                onCitySelected = { cityName ->
+                    navController.navigate("confirm_language/$cityName")
+                }
+            )
+        }
+        composable(
+            route = "confirm_language/{cityName}",
+            arguments = listOf(navArgument("cityName") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val cityName = backStackEntry.arguments?.getString("cityName") ?: ""
+            ConfirmLanguageScreen(
+                cityName = cityName,
+                onInitialize = { /* TODO: Navigate to the main app screen */ },
+                onChangeCity = { navController.popBackStack() }
+            )
         }
     }
 }

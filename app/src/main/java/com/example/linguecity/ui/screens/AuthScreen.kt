@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -48,6 +49,10 @@ fun AuthScreen(
     var isNewUserTab by remember { mutableStateOf(isNewUser) }
     val uiState by authViewModel.uiState.collectAsState()
 
+    if (uiState.error != null) {
+        ErrorDialog(errorMessage = uiState.error!!, onDismiss = { authViewModel.clearError() })
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -55,11 +60,6 @@ fun AuthScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        if (uiState.error != null) {
-            Text(text = uiState.error!!, color = MaterialTheme.colorScheme.error)
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
         AuthHeader()
         Spacer(modifier = Modifier.height(32.dp))
         AuthTabs(isNewUser = isNewUserTab, onTabSelected = { isNewUserTab = it })
@@ -70,6 +70,20 @@ fun AuthScreen(
         Spacer(modifier = Modifier.height(16.dp))
         LegalText()
     }
+}
+
+@Composable
+fun ErrorDialog(errorMessage: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Authentication Error") },
+        text = { Text(text = errorMessage) },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("OK")
+            }
+        }
+    )
 }
 
 @Composable
