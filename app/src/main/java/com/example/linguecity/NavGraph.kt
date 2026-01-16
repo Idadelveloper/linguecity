@@ -1,9 +1,6 @@
 package com.example.linguecity
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -18,19 +15,10 @@ import com.example.linguecity.ui.screens.DestinationSelectScreen
 import com.example.linguecity.ui.screens.HomeScreen
 
 @Composable
-fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
+fun NavGraph(startDestination: String, authViewModel: AuthViewModel = viewModel()) {
     val navController = rememberNavController()
-    val uiState by authViewModel.uiState.collectAsState()
 
-    LaunchedEffect(uiState.isAuthenticated) {
-        if (uiState.isAuthenticated) {
-            navController.navigate("destination_select") {
-                popUpTo("auth") { inclusive = true }
-            }
-        }
-    }
-
-    NavHost(navController = navController, startDestination = "auth/true") {
+    NavHost(navController = navController, startDestination = startDestination) {
         composable(
             route = "auth/{isNewUser}",
             arguments = listOf(navArgument("isNewUser") { type = NavType.BoolType })
@@ -41,6 +29,7 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
         composable("destination_select") {
             DestinationSelectScreen(
                 onCitySelected = { cityName ->
+                    authViewModel.saveCity(cityName)
                     navController.navigate("confirm_language/$cityName")
                 }
             )
@@ -58,9 +47,10 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
         }
         composable("define_profile") {
             DefineProfileScreen(
-                onInitiateDeparture = { 
-                    navController.navigate("home") { 
-                        popUpTo("destination_select") { inclusive = true }
+                onInitiateDeparture = { level, goal ->
+                    authViewModel.saveProfile(level, goal)
+                    navController.navigate("home") {
+                        popUpTo("auth") { inclusive = true }
                     }
                 }
             )

@@ -49,7 +49,10 @@ import com.example.linguecity.R
 import com.example.linguecity.ui.theme.AppTheme
 
 @Composable
-fun DefineProfileScreen(modifier: Modifier = Modifier, onInitiateDeparture: () -> Unit) {
+fun DefineProfileScreen(
+    modifier: Modifier = Modifier, 
+    onInitiateDeparture: (level: String, goal: String) -> Unit
+) {
     var selectedLevel by remember { mutableStateOf<Level?>(null) }
     var selectedGoal by remember { mutableStateOf<Goal?>(null) }
 
@@ -67,7 +70,14 @@ fun DefineProfileScreen(modifier: Modifier = Modifier, onInitiateDeparture: () -
             Spacer(modifier = Modifier.height(32.dp))
             GoalSelector(selectedGoal = selectedGoal, onGoalSelected = { selectedGoal = it })
             Spacer(modifier = Modifier.weight(1f))
-            InitiateDepartureButton(onClick = onInitiateDeparture, enabled = selectedLevel != null && selectedGoal != null)
+            InitiateDepartureButton(
+                onClick = { 
+                    if (selectedLevel != null && selectedGoal != null) {
+                        onInitiateDeparture(selectedLevel.title, selectedGoal.title)
+                    }
+                }, 
+                enabled = selectedLevel != null && selectedGoal != null
+            )
         }
     }
 }
@@ -201,6 +211,6 @@ enum class Goal(val title: String, val icon: ImageVector) {
 @Composable
 fun DefineProfileScreenPreview() {
     AppTheme {
-        DefineProfileScreen(onInitiateDeparture = {})
+        DefineProfileScreen(onInitiateDeparture = { _, _ -> })
     }
 }
