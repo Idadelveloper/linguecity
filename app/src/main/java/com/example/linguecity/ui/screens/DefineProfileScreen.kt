@@ -72,8 +72,10 @@ fun DefineProfileScreen(
             Spacer(modifier = Modifier.weight(1f))
             InitiateDepartureButton(
                 onClick = { 
-                    if (selectedLevel != null && selectedGoal != null) {
-                        onInitiateDeparture(selectedLevel.title, selectedGoal.title)
+                    val currentLevel = selectedLevel
+                    val currentGoal = selectedGoal
+                    if (currentLevel != null && currentGoal != null) {
+                        onInitiateDeparture(currentLevel.title, currentGoal.title)
                     }
                 }, 
                 enabled = selectedLevel != null && selectedGoal != null

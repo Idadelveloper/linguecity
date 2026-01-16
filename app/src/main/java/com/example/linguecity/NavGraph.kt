@@ -13,6 +13,7 @@ import com.example.linguecity.ui.screens.ConfirmLanguageScreen
 import com.example.linguecity.ui.screens.DefineProfileScreen
 import com.example.linguecity.ui.screens.DestinationSelectScreen
 import com.example.linguecity.ui.screens.HomeScreen
+import com.example.linguecity.ui.screens.MissionsScreen
 
 @Composable
 fun NavGraph(startDestination: String, authViewModel: AuthViewModel = viewModel()) {
@@ -56,7 +57,10 @@ fun NavGraph(startDestination: String, authViewModel: AuthViewModel = viewModel(
             )
         }
         composable("home") {
-            HomeScreen()
+            HomeScreen(authViewModel = authViewModel)
+        }
+        composable("missions") {
+            MissionsScreen()
         }
     }
 }

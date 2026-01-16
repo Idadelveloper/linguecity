@@ -31,6 +31,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,24 +47,29 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.linguecity.R
+import com.example.linguecity.ui.AuthViewModel
 import com.example.linguecity.ui.components.BottomNavBar
 import com.example.linguecity.ui.components.Screen
 import com.example.linguecity.ui.theme.AppTheme
 import com.example.linguecity.ui.theme.annotationFontFamily
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(modifier: Modifier = Modifier, authViewModel: AuthViewModel = viewModel()) {
     val navController = rememberNavController()
+    val uiState by authViewModel.uiState.collectAsState()
+    val userName = uiState.userProfile?.name ?: "Agent"
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         bottomBar = { BottomNavBar(navController = navController) }
     ) {
         NavHost(navController, startDestination = Screen.Home.route, Modifier.padding(it)) {
-            composable(Screen.Home.route) { HomeContent() }
+            composable(Screen.Home.route) { HomeContent(userName = userName) }
             composable(Screen.Missions.route) { MissionsScreen() }
             composable(Screen.Lessons.route) { LessonsScreen() }
             composable(Screen.Settings.route) { SettingsScreen() }
@@ -71,13 +78,13 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun HomeContent(modifier: Modifier = Modifier) {
+fun HomeContent(modifier: Modifier = Modifier, userName: String) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Header()
+        Header(userName = userName)
         Spacer(modifier = Modifier.height(16.dp))
         StreakAndLocationInfo()
         Spacer(modifier = Modifier.height(24.dp))
@@ -88,7 +95,7 @@ fun HomeContent(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Header() {
+private fun Header(userName: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -105,7 +112,7 @@ private fun Header() {
             Spacer(modifier = Modifier.padding(horizontal = 8.dp))
             Column {
                 Text(text = "ONLINE", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-                Text(text = "Welcome, Agent", style = MaterialTheme.typography.bodyLarge)
+                Text(text = "Welcome, $userName", style = MaterialTheme.typography.bodyLarge)
             }
         }
         IconButton(onClick = { /*TODO*/ }) {
@@ -288,16 +295,6 @@ private fun WordOfTheDayCard() {
             }
         }
     }
-}
-
-@Composable
-fun MissionsScreen() {
-    Text(text = "Missions Screen")
-}
-
-@Composable
-fun LessonsScreen() {
-    Text(text = "Lessons Screen")
 }
 
 @Composable
