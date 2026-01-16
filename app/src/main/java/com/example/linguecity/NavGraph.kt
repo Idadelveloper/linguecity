@@ -13,6 +13,7 @@ import androidx.navigation.navArgument
 import com.example.linguecity.ui.AuthViewModel
 import com.example.linguecity.ui.screens.AuthScreen
 import com.example.linguecity.ui.screens.ConfirmLanguageScreen
+import com.example.linguecity.ui.screens.DefineProfileScreen
 import com.example.linguecity.ui.screens.DestinationSelectScreen
 import com.example.linguecity.ui.screens.HomeScreen
 
@@ -57,8 +58,13 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
             val cityName = backStackEntry.arguments?.getString("cityName") ?: ""
             ConfirmLanguageScreen(
                 cityName = cityName,
-                onInitialize = { /* TODO: Navigate to the main app screen */ },
+                onInitialize = { navController.navigate("define_profile") },
                 onChangeCity = { navController.popBackStack() }
+            )
+        }
+        composable("define_profile") {
+            DefineProfileScreen(
+                onInitiateDeparture = { /* TODO: Navigate to the main app screen */ }
             )
         }
     }

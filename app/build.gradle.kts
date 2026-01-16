@@ -71,4 +71,6 @@ dependencies {
     implementation("androidx.room:room-guava:${room_version}")
     testImplementation("androidx.room:room-testing:${room_version}")
     implementation("androidx.room:room-paging:${room_version}")
+    implementation("com.mapbox.maps:android-ndk27:11.18.0")
+    implementation("com.mapbox.extension:maps-compose-ndk27:11.18.0")
 }
