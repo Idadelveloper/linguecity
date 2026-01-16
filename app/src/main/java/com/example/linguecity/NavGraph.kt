@@ -25,18 +25,12 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
     LaunchedEffect(uiState.isAuthenticated) {
         if (uiState.isAuthenticated) {
             navController.navigate("destination_select") {
-                popUpTo("home") { inclusive = true }
+                popUpTo("auth") { inclusive = true }
             }
         }
     }
 
-    NavHost(navController = navController, startDestination = "home") {
-        composable("home") {
-            HomeScreen(
-                onSignUpClick = { navController.navigate("auth/true") },
-                onLoginClick = { navController.navigate("auth/false") }
-            )
-        }
+    NavHost(navController = navController, startDestination = "auth/true") {
         composable(
             route = "auth/{isNewUser}",
             arguments = listOf(navArgument("isNewUser") { type = NavType.BoolType })
@@ -64,8 +58,15 @@ fun NavGraph(authViewModel: AuthViewModel = viewModel()) {
         }
         composable("define_profile") {
             DefineProfileScreen(
-                onInitiateDeparture = { /* TODO: Navigate to the main app screen */ }
+                onInitiateDeparture = { 
+                    navController.navigate("home") { 
+                        popUpTo("destination_select") { inclusive = true }
+                    }
+                }
             )
+        }
+        composable("home") {
+            HomeScreen()
         }
     }
 }
