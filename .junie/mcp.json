@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "MapboxServer": {
+      "url": "https://mcp.mapbox.com/mcp",
+      "env": {
+        "MAPBOX_ACCESS_TOKEN": "pk.eyJ1IjoiaWRhZGVscGhpbmUiLCJhIjoiY21rZzQyc2dmMDQ3bDNmc2NlMjZyYzlpayJ9.vHR93xd9_zgzm66CNmmpkQ"
+      }
+    }
+  }
+}

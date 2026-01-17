@@ -40,6 +40,12 @@ import com.example.linguecity.ui.components.ActiveChallengeCard
 import com.example.linguecity.ui.components.CompletedChallengeCard
 import com.example.linguecity.ui.components.LockedChallengeCard
 import com.example.linguecity.ui.theme.AppTheme
+import com.mapbox.geojson.Point
+import com.mapbox.maps.CameraOptions
+import com.mapbox.maps.Style
+import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
+import com.mapbox.maps.extension.compose.style.MapStyle
 
 @Composable
 fun MissionsScreen(modifier: Modifier = Modifier) {
@@ -50,11 +56,44 @@ fun MissionsScreen(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(16.dp))
         SegmentedControl(selectedTab = selectedTab, onTabSelected = { selectedTab = it })
         Spacer(modifier = Modifier.height(16.dp))
-        CurrentOperationCard()
-        Spacer(modifier = Modifier.height(16.dp))
-        MissionList(modifier = Modifier.weight(1f))
-        Spacer(modifier = Modifier.height(16.dp))
-        ArchiveButton()
+
+        // Conditionally show Map View or Mission Log based on selected tab
+        if (selectedTab == 0) {
+            MapView(modifier = Modifier.weight(1f))
+        } else {
+            Column(modifier = Modifier.weight(1f)) {
+                CurrentOperationCard()
+                Spacer(modifier = Modifier.height(16.dp))
+                MissionList(modifier = Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            ArchiveButton()
+        }
+    }
+}
+
+@Composable
+private fun MapView(modifier: Modifier = Modifier) {
+    // Paris coordinates: 48.8566° N, 2.3522° E
+    val parisLocation = Point.fromLngLat(2.3522, 48.8566)
+
+    val mapViewportState = rememberMapViewportState {
+        setCameraOptions {
+            center(parisLocation)
+            zoom(15.5)
+            pitch(60.0) // 3D perspective
+            bearing(-17.6) // Rotate the map slightly
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        MapboxMap(
+            modifier = Modifier.fillMaxSize(),
+            mapViewportState = mapViewportState,
+            style = {
+                MapStyle(style = Style.STANDARD)
+            }
+        )
     }
 }
 
