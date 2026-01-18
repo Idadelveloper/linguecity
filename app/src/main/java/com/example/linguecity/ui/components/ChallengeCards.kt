@@ -36,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.example.linguecity.R
-import com.example.linguecity.ui.screens.ChallengeTask
+import com.example.linguecity.models.ChallengeTask
 
 @Composable
 fun ActiveChallengeCard(

@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,25 +53,28 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.linguecity.R
-import com.example.linguecity.ui.AuthViewModel
+import com.example.linguecity.database.MissionState
+import com.example.linguecity.database.MissionWithChallenges
+import com.example.linguecity.ui.MainViewModel
 import com.example.linguecity.ui.components.BottomNavBar
 import com.example.linguecity.ui.components.Screen
 import com.example.linguecity.ui.theme.AppTheme
 import com.example.linguecity.ui.theme.annotationFontFamily
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier, authViewModel: AuthViewModel = viewModel()) {
+fun HomeScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel = viewModel()) {
     val navController = rememberNavController()
-    val uiState by authViewModel.uiState.collectAsState()
-    val userName = uiState.userProfile?.name ?: "Agent"
+    val uiState by mainViewModel.uiState.collectAsState()
+    val userName = uiState.currentUser?.name ?: "Agent"
+    val walletBalance = uiState.currentUser?.walletBalance ?: 0
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         bottomBar = { BottomNavBar(navController = navController) }
     ) {
         NavHost(navController, startDestination = Screen.Home.route, Modifier.padding(it)) {
-            composable(Screen.Home.route) { HomeContent(userName = userName) }
-            composable(Screen.Missions.route) { MissionsScreen() }
+            composable(Screen.Home.route) { HomeContent(userName = userName, walletBalance = walletBalance, activeMission = uiState.activeMission, mainViewModel = mainViewModel) }
+            composable(Screen.Missions.route) { MissionsScreen(mainViewModel = mainViewModel) }
             composable(Screen.Lessons.route) { LessonsScreen() }
             composable(Screen.Settings.route) { SettingsScreen() }
         }
@@ -78,24 +82,30 @@ fun HomeScreen(modifier: Modifier = Modifier, authViewModel: AuthViewModel = vie
 }
 
 @Composable
-fun HomeContent(modifier: Modifier = Modifier, userName: String) {
+fun HomeContent(modifier: Modifier = Modifier, userName: String, walletBalance: Int, activeMission: MissionWithChallenges?, mainViewModel: MainViewModel) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Header(userName = userName)
+        Header(userName = userName, walletBalance = walletBalance)
         Spacer(modifier = Modifier.height(16.dp))
         StreakAndLocationInfo()
         Spacer(modifier = Modifier.height(24.dp))
-        ActiveMissionCard()
+        if (activeMission != null) {
+            ActiveMissionCard(activeMission = activeMission, mainViewModel = mainViewModel)
+        } else {
+            Button(onClick = { mainViewModel.generateNewMission() }) {
+                Text("Generate Mission")
+            }
+        }
         Spacer(modifier = Modifier.height(24.dp))
         WordOfTheDayCard()
     }
 }
 
 @Composable
-private fun Header(userName: String) {
+private fun Header(userName: String, walletBalance: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -115,8 +125,20 @@ private fun Header(userName: String) {
                 Text(text = "Welcome, $userName", style = MaterialTheme.typography.bodyLarge)
             }
         }
-        IconButton(onClick = { /*TODO*/ }) {
-            Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+         Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painter = painterResource(id = R.drawable.coins), contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.Unspecified)
+                    Text("$walletBalance", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            IconButton(onClick = { /*TODO*/ }) {
+                Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+            }
         }
     }
 }
@@ -149,7 +171,12 @@ private fun InfoChip(text: String, icon: androidx.compose.ui.graphics.painter.Pa
 }
 
 @Composable
-private fun ActiveMissionCard() {
+private fun ActiveMissionCard(activeMission: MissionWithChallenges, mainViewModel: MainViewModel) {
+    val mission = activeMission.mission
+    val challenges = activeMission.challenges
+    val completedChallenges = challenges.count { it.state == com.example.linguecity.database.ChallengeState.COMPLETED }
+    val progress = if (challenges.isNotEmpty()) completedChallenges.toFloat() / challenges.size.toFloat() else 0f
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -158,7 +185,7 @@ private fun ActiveMissionCard() {
         ) {
             Text(text = "Active Mission", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                text = "IN PROGRESS",
+                text = mission.state.name,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold
@@ -192,38 +219,53 @@ private fun ActiveMissionCard() {
                         .fillMaxWidth()
                 ) {
                     Text(
-                        text = "Taxi Negotiation",
+                        text = mission.title,
                         style = MaterialTheme.typography.headlineMedium,
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Objective: Haggle the fare with the driver without getting overcharged.",
+                        text = mission.description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.8f)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("2/3 Tasks Complete", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-                        Text("66%", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                        Text("$completedChallenges/${challenges.size} Tasks Complete", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                        Text("${(progress * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.bodySmall)
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     LinearProgressIndicator(
-                        progress = { 0.66f },
+                        progress = progress,
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = Color.DarkGray
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    OutlinedButton(
-                        onClick = { /*TODO*/ },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = "Resume Mission")
-                        Text(text = "RESUME")
+                    when (mission.state) {
+                        MissionState.NOT_STARTED -> {
+                            Button(onClick = { mainViewModel.updateMissionState(mission.missionId, MissionState.IN_PROGRESS) }, modifier = Modifier.fillMaxWidth()) {
+                                Text("START")
+                            }
+                        }
+                        MissionState.IN_PROGRESS -> {
+                            OutlinedButton(
+                                onClick = { /*TODO*/ },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = "Resume Mission")
+                                Text(text = "RESUME")
+                            }
+                        }
+                        MissionState.COMPLETED -> {
+                            Button(onClick = { /*TODO - navigate to review screen*/ }, modifier = Modifier.fillMaxWidth()) {
+                                Text("GET FEEDBACK")
+                            }
+                        }
+                        else -> {}
                     }
                 }
             }

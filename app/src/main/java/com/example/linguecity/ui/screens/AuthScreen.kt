@@ -35,22 +35,21 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.linguecity.R
-import com.example.linguecity.ui.AuthViewModel
+import com.example.linguecity.ui.MainViewModel
 import com.example.linguecity.ui.theme.AppTheme
 
 @Composable
 fun AuthScreen(
     modifier: Modifier = Modifier,
-    authViewModel: AuthViewModel = viewModel(),
+    mainViewModel: MainViewModel,
     isNewUser: Boolean = true
 ) {
     var isNewUserTab by remember { mutableStateOf(isNewUser) }
-    val uiState by authViewModel.uiState.collectAsState()
+    val uiState by mainViewModel.uiState.collectAsState()
 
     if (uiState.error != null) {
-        ErrorDialog(errorMessage = uiState.error!!, onDismiss = { authViewModel.clearError() })
+        ErrorDialog(errorMessage = uiState.error!!, onDismiss = { mainViewModel.clearError() })
     }
 
     Column(
@@ -64,7 +63,7 @@ fun AuthScreen(
         Spacer(modifier = Modifier.height(32.dp))
         AuthTabs(isNewUser = isNewUserTab, onTabSelected = { isNewUserTab = it })
         Spacer(modifier = Modifier.height(32.dp))
-        AuthForm(isNewUser = isNewUserTab, authViewModel = authViewModel)
+        AuthForm(isNewUser = isNewUserTab, mainViewModel = mainViewModel)
         Spacer(modifier = Modifier.height(32.dp))
         SocialLogins()
         Spacer(modifier = Modifier.height(16.dp))
@@ -122,15 +121,15 @@ fun AuthTabs(isNewUser: Boolean, onTabSelected: (Boolean) -> Unit) {
 }
 
 @Composable
-fun AuthForm(isNewUser: Boolean, authViewModel: AuthViewModel) {
-    val uiState by authViewModel.uiState.collectAsState()
+fun AuthForm(isNewUser: Boolean, mainViewModel: MainViewModel) {
+    val uiState by mainViewModel.uiState.collectAsState()
     var passwordVisible by remember { mutableStateOf(false) }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (isNewUser) {
             OutlinedTextField(
                 value = uiState.name,
-                onValueChange = { authViewModel.onNameChange(it) },
+                onValueChange = { mainViewModel.onNameChange(it) },
                 label = { Text("NAME") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -138,14 +137,14 @@ fun AuthForm(isNewUser: Boolean, authViewModel: AuthViewModel) {
         }
         OutlinedTextField(
             value = uiState.email,
-            onValueChange = { authViewModel.onEmailChange(it) },
+            onValueChange = { mainViewModel.onEmailChange(it) },
             label = { Text("EMAIL") },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedTextField(
             value = uiState.password,
-            onValueChange = { authViewModel.onPasswordChange(it) },
+            onValueChange = { mainViewModel.onPasswordChange(it) },
             label = { Text("PASSWORD") },
             trailingIcon = {
                 val image = if (passwordVisible)
@@ -166,9 +165,9 @@ fun AuthForm(isNewUser: Boolean, authViewModel: AuthViewModel) {
         Button(
             onClick = {
                 if (isNewUser) {
-                    authViewModel.signUp()
+                    mainViewModel.signUp()
                 } else {
-                    authViewModel.signIn()
+                    mainViewModel.signIn()
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -188,7 +187,7 @@ fun SocialLogins() {
         Text(text = "Or authenticate via")
         Spacer(modifier = Modifier.height(16.dp))
         Button(
-            onClick = { /* TODO */ },
+            onClick = { /*TODO*/ },
             colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
             modifier = Modifier.fillMaxWidth(0.8f),
             shape = RoundedCornerShape(8.dp)
@@ -217,7 +216,7 @@ fun LegalText() {
 @Composable
 fun AuthScreenDarkPreview() {
     AppTheme {
-        AuthScreen(isNewUser = true)
+//        AuthScreen(isNewUser = true)
     }
 }
 
@@ -225,6 +224,6 @@ fun AuthScreenDarkPreview() {
 @Composable
 fun AuthScreenLightPreview() {
     AppTheme {
-        AuthScreen(isNewUser = false)
+//        AuthScreen(isNewUser = false)
     }
 }

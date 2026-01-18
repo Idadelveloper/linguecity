@@ -9,17 +9,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.linguecity.ui.AuthViewModel
+import com.example.linguecity.ui.MainViewModel
 
 @Composable
-fun AppEntry(authViewModel: AuthViewModel = viewModel()) {
-    val uiState by authViewModel.uiState.collectAsState()
+fun AppEntry(mainViewModel: MainViewModel = viewModel()) {
+    val uiState by mainViewModel.uiState.collectAsState()
 
     if (uiState.isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
     } else if (uiState.startDestination != null) {
-        NavGraph(startDestination = uiState.startDestination!!)
+        NavGraph(startDestination = uiState.startDestination!!, mainViewModel = mainViewModel)
     }
 }

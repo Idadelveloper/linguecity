@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
@@ -24,6 +25,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,70 +37,42 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.linguecity.R
+import com.example.linguecity.database.ChallengeEntity
+import com.example.linguecity.database.ChallengeState
+import com.example.linguecity.ui.MainViewModel
 import com.example.linguecity.ui.components.ActiveChallengeCard
 import com.example.linguecity.ui.components.CompletedChallengeCard
 import com.example.linguecity.ui.components.LockedChallengeCard
 import com.example.linguecity.ui.theme.AppTheme
-import com.mapbox.geojson.Point
-import com.mapbox.maps.CameraOptions
-import com.mapbox.maps.Style
-import com.mapbox.maps.extension.compose.MapboxMap
-import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
-import com.mapbox.maps.extension.compose.style.MapStyle
 
 @Composable
-fun MissionsScreen(modifier: Modifier = Modifier) {
+fun MissionsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel = viewModel()) {
+    val uiState by mainViewModel.uiState.collectAsState()
+    val activeMission = uiState.activeMission
+    val walletBalance = uiState.currentUser?.walletBalance ?: 0
     var selectedTab by remember { mutableStateOf(1) }
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
-        Header()
+        Header(walletBalance = walletBalance)
         Spacer(modifier = Modifier.height(16.dp))
         SegmentedControl(selectedTab = selectedTab, onTabSelected = { selectedTab = it })
         Spacer(modifier = Modifier.height(16.dp))
-
-        // Conditionally show Map View or Mission Log based on selected tab
-        if (selectedTab == 0) {
-            MapView(modifier = Modifier.weight(1f))
-        } else {
-            Column(modifier = Modifier.weight(1f)) {
-                CurrentOperationCard()
-                Spacer(modifier = Modifier.height(16.dp))
-                MissionList(modifier = Modifier.weight(1f))
-            }
+        if (activeMission != null) {
+            CurrentOperationCard(activeMission = activeMission)
             Spacer(modifier = Modifier.height(16.dp))
-            ArchiveButton()
+            MissionList(challenges = activeMission.challenges, modifier = Modifier.weight(1f))
+        } else {
+            Text("No active missions.")
         }
+        Spacer(modifier = Modifier.height(16.dp))
+        ArchiveButton()
     }
 }
 
 @Composable
-private fun MapView(modifier: Modifier = Modifier) {
-    // Paris coordinates: 48.8566° N, 2.3522° E
-    val parisLocation = Point.fromLngLat(2.3522, 48.8566)
-
-    val mapViewportState = rememberMapViewportState {
-        setCameraOptions {
-            center(parisLocation)
-            zoom(15.5)
-            pitch(60.0) // 3D perspective
-            bearing(-17.6) // Rotate the map slightly
-        }
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        MapboxMap(
-            modifier = Modifier.fillMaxSize(),
-            mapViewportState = mapViewportState,
-            style = {
-                MapStyle(style = Style.STANDARD)
-            }
-        )
-    }
-}
-
-@Composable
-private fun Header() {
+private fun Header(walletBalance: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -113,7 +87,7 @@ private fun Header() {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(painter = painterResource(id = R.drawable.coins), contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.Unspecified)
-                    Text("250", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                    Text("$walletBalance", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                 }
             }
             IconButton(onClick = { /*TODO*/ }) {
@@ -161,54 +135,51 @@ private fun SegmentedControl(selectedTab: Int, onTabSelected: (Int) -> Unit) {
 }
 
 @Composable
-private fun CurrentOperationCard() {
+private fun CurrentOperationCard(activeMission: com.example.linguecity.database.MissionWithChallenges) {
+    val mission = activeMission.mission
+    val challenges = activeMission.challenges
+    val completedChallenges = challenges.count { it.state == ChallengeState.COMPLETED }
+    val progress = if (challenges.isNotEmpty()) completedChallenges.toFloat() / challenges.size.toFloat() else 0f
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Text("CURRENT OPERATION", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-        Text("THE PARISIAN NOMAD", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("Goal: Navigate the city and secure survival essentials.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+        Text(mission.title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text(mission.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("2/3 Challenges", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-            Text("66%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+            Text("$completedChallenges/${challenges.size} Challenges", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+            Text("${(progress * 100).toInt()}%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
         }
-        LinearProgressIndicator(progress = { 0.66f }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
     }
 }
 
 @Composable
-private fun MissionList(modifier: Modifier = Modifier) {
+private fun MissionList(modifier: Modifier = Modifier, challenges: List<ChallengeEntity>) {
     LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item {
-            CompletedChallengeCard(
-                title = "Le Petit Boulangerie",
-                goal = "Negotiate a breakfast order",
-                tasks = listOf(
-                    ChallengeTask("Lesson: Greetings", true),
-                    ChallengeTask("Lesson: Pastry Vocab", true)
-                ),
-                iconRes = R.drawable.ic_rocket
-            )
-        }
-        item {
-            ActiveChallengeCard(
-                title = "Metro: Bastille",
-                goal = "Purchase a multi-day transit pass",
-                tasks = listOf(
-                    ChallengeTask("Lesson: Directions", false),
-                    ChallengeTask("Lesson: Numbers", false)
-                ),
-                reward = 200,
-                iconRes = R.drawable.ic_rocket
-            )
-        }
-        item {
-            LockedChallengeCard(
-                title = "L’Appel Uber",
-                goal = "Successfully call a ride-share",
-                reward = 250,
-                prerequisite = "Lesson: Phone Calls",
-                iconRes = R.drawable.ic_rocket
-            )
+        items(challenges) { challenge ->
+            when (challenge.state) {
+                ChallengeState.LOCKED -> LockedChallengeCard(
+                    title = challenge.title,
+                    goal = challenge.goal,
+                    reward = challenge.maxReward,
+                    prerequisite = "Lesson Required", // This should be dynamic in a real app
+                    iconRes = R.drawable.ic_rocket
+                )
+                ChallengeState.ACTIVE -> ActiveChallengeCard(
+                    title = challenge.title,
+                    goal = challenge.goal,
+                    tasks = emptyList(), // This would be fetched from the DB
+                    reward = challenge.maxReward,
+                    iconRes = R.drawable.ic_rocket
+                )
+                ChallengeState.COMPLETED -> CompletedChallengeCard(
+                    title = challenge.title,
+                    goal = challenge.goal,
+                    tasks = emptyList(), // This would be fetched from the DB
+                    iconRes = R.drawable.ic_rocket
+                )
+            }
         }
     }
 }
@@ -220,8 +191,6 @@ private fun ArchiveButton() {
         Text("VIEW MISSION ARCHIVE", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
-data class ChallengeTask(val title: String, val isCompleted: Boolean)
 
 @Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
